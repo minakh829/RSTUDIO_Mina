@@ -1,0 +1,257 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* mock input standing in for the xlsx sheets read by %pim */
+5          libname Treat ".";
+NOTE: Library TREAT assigned path=..
+6
+7          data Treat.ADSL;
+8          input SUBJID $ TRTP $ WGTBL WGTBLU $ HGTBL HGTBLU $;
+9          datalines;
+16         ;
+17         run;
+NOTE: DATA TREAT.ADSL
+
+NOTE: Processing inline DATALINES (6 lines)
+
+NOTE: The data set TREAT.ADSL has 6 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+18
+19         data Treat.ADLB;
+20         infile datalines dlm=',' dsd truncover;
+21         length SUBJID $8 TRTP $8 PARAMCD $8 ANL01FL $1 AVISIT $20;
+22         input SUBJID TRTP PARAMCD VISITNUM ANL01FL AVISIT AVAL;
+23         datalines;
+37         ;
+38         run;
+NOTE: DATA TREAT.ADLB
+
+NOTE: Processing inline DATALINES (13 lines)
+
+NOTE: The data set TREAT.ADLB has 13 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+39
+40         /*converting the weight to kg*/
+41         %macro check_weight(dsn=);
+42         data &dsn.;
+43         set &dsn.;
+44         if WGTBLU="lb" then do;
+45          WGTBL=WGTBL*0.45;
+46          WGTBLU="kg";
+47           end;
+48         run;
+49         %mend check_weight;
+50
+51
+52         %macro check_height(dsn=);
+53         data &dsn.;
+54         set &dsn.;
+55         if HGTBLU="m" and HGTBL>2.5 then HGTBL=HGTBL*0.01;
+56         run;
+57         %mend check_height;
+58
+59
+60         %macro preprocessing_ex1(dsn=);
+61         data Treat.ADLB_ex1;
+62         set &dsn.;
+63         where PARAMCD="C64849B" and (VISITNUM=10 and ANL01FL="Y");
+64         run;
+65         %mend preprocessing_ex1;
+66
+67
+68         %macro preprocessing_ex2(dsn=);
+69         data Treat.ADLB_ex2;
+70         set &dsn.;
+71         where PARAMCD="C64849B"and ANL01FL="Y" ;
+72         run;
+73         %mend preprocessing_ex2;
+74
+75
+76         %macro remove_duplicate(dsn=);
+77         proc sort data=&dsn. out=&dsn.; by SUBJID; run;
+78         data &dsn.;
+79         set &dsn.;
+80         by SUBJID;
+81         if last.SUBJID;
+82         run;
+83         %mend remove_duplicate;
+84
+85
+86         %macro add_weeknumber(dsn=);
+87         data &dsn.(drop=New_STR Weeknumber1);
+88         set &dsn.;
+89         weeknumber1=substr(AVISIT,15,3);
+90         NEW_STR = transtrn(weeknumber1,')',trimn(''));
+91         WeekNumber=input(NEW_STR,best.);
+92         run;
+93
+94         %mend add_weeknumber;
+95
+96
+97         %macro merge_tables(dsn1=,dsn2=,col=);
+98         proc sort data=&dsn1. ;by &col.;run;
+99         proc sort data=&dsn2. ;by &col.;run;
+100        data Treat.dataEx1;
+101        merge &dsn1. (in=a)
+102        &dsn2. (in=b);
+103        by &col.;
+104        if a;
+105        run;
+106        %mend merge_tables;
+107
+108        %check_weight(dsn=Treat.ADSL);
+NOTE: DATA TREAT.ADSL
+
+
+NOTE: There were 6 observations read from the data set TREAT.ADSL.
+NOTE: The data set TREAT.ADSL has 6 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+109        %check_height(dsn=Treat.ADSL);
+NOTE: DATA TREAT.ADSL
+
+
+NOTE: There were 6 observations read from the data set TREAT.ADSL.
+NOTE: The data set TREAT.ADSL has 6 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+110
+111        %preprocessing_ex1(dsn=Treat.ADLB);
+NOTE: DATA TREAT.ADLB_EX1
+
+
+NOTE: There were 7 observations read from the data set TREAT.ADLB.
+      WHERE (PARAMCD='C64849B') and (VISITNUM=10) and (ANL01FL='Y');
+NOTE: The data set TREAT.ADLB_EX1 has 7 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+112        %preprocessing_ex2(dsn=Treat.ADLB);
+NOTE: DATA TREAT.ADLB_EX2
+
+
+NOTE: There were 13 observations read from the data set TREAT.ADLB.
+      WHERE (PARAMCD='C64849B') and (ANL01FL='Y');
+NOTE: The data set TREAT.ADLB_EX2 has 13 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+113
+114        %remove_duplicate(dsn=Treat.ADLB_EX1);
+NOTE: PROC SORT data=TREAT.ADLB_EX1
+
+NOTE: There were 7 observations read from the data set TREAT.ADLB_EX1.
+NOTE: The data set TREAT.ADLB_EX1 has 7 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA TREAT.ADLB_EX1
+
+
+NOTE: There were 7 observations read from the data set TREAT.ADLB_EX1.
+NOTE: The data set TREAT.ADLB_EX1 has 6 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+115
+116        %add_weeknumber(dsn=Treat.ADLB_EX2);
+NOTE: DATA TREAT.ADLB_EX2
+
+
+NOTE: There were 13 observations read from the data set TREAT.ADLB_EX2.
+NOTE: The data set TREAT.ADLB_EX2 has 13 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+117
+118        %merge_tables(dsn1=Treat.ADSL,dsn2=Treat.ADLB_EX1,col=SUBJID);
+NOTE: PROC SORT data=TREAT.ADSL
+
+NOTE: There were 6 observations read from the data set TREAT.ADSL.
+NOTE: The data set TREAT.ADSL has 6 observations and 6 variables.
+NOTE: PROC SORT statement used.
+NOTE: PROC SORT data=TREAT.ADLB_EX1
+
+NOTE: There were 6 observations read from the data set TREAT.ADLB_EX1.
+NOTE: The data set TREAT.ADLB_EX1 has 6 observations and 7 variables.
+NOTE: PROC SORT statement used.
+NOTE: DATA TREAT.DATAEX1
+
+
+NOTE: There were 6 observations read from the data set TREAT.ADSL.
+NOTE: There were 6 observations read from the data set TREAT.ADLB_EX1.
+NOTE: The data set TREAT.DATAEX1 has 6 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+119
+120        Data Treat.DataEx1;
+121        set Treat.DataEx1;
+122        rename AVAL=HbA1c ;
+123        run;
+NOTE: DATA TREAT.DATAEX1
+
+
+NOTE: There were 6 observations read from the data set TREAT.DATAEX1.
+NOTE: The data set TREAT.DATAEX1 has 6 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+124
+125        proc print data=Treat.DataEx1; run;
+NOTE: PROC PRINT data=TREAT.DATAEX1
+
+NOTE: PROC PRINT completed: 6 observations printed, 11 variables
+
+NOTE: There were 6 observations read from the data set TREAT.DATAEX1.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+126
+127        proc sql;
+128        create table Treat.New as
+129        select mean(AVAL) as mean_AVAL ,TRTP, WEEKNUMBER  from Treat.ADLB_ex2
+130         group by  TRTP , WeekNumber;
+131        quit;
+NOTE: PROC SQL 
+
+NOTE: Table TREAT.NEW created, with 4 rows and 3 columns.
+NOTE: PROC SQL statement used.
+132
+133        proc print data=Treat.New; run;
+NOTE: PROC PRINT data=TREAT.NEW
+
+NOTE: PROC PRINT completed: 4 observations printed, 3 variables
+
+NOTE: There were 4 observations read from the data set TREAT.NEW.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+134
+135        ods graphics / reset width=6.4in height=4.8in imagemap;
+NOTE: ODS Graphics settings reset to defaults.
+NOTE: ODS Graphics image-name index reset.
+NOTE: ODS Graphics is ON (width=6.4in, height=4.8in, format=SVG).
+136
+137        proc sgplot data=TREAT.NEW;
+138            title color=black "Treatment" color=blue;
+139        	scatter x=WeekNumber y=mean_AVAL / group=TRTP;
+140        	series x=WeekNumber y=mean_AVAL / group=TRTP;
+141        	refline 6.5 / axis=y lineattrs=(thickness=2 color=green) label="6.5" ;
+142        	refline 7.5 / axis=y lineattrs=(thickness=2 color=green) label="7.5" ;
+143        	xaxis grid;
+144        	yaxis grid;
+145        run;
+NOTE: PROC SGPLOT data=TREAT.NEW
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot.svg
+146
+147        ods graphics / reset;
+NOTE: ODS Graphics settings reset to defaults.
+NOTE: ODS Graphics image-name index reset.
+NOTE: ODS Graphics is ON (format=SVG).

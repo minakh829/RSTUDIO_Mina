@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_treatment_hba1c",
+  "source_file": "Sas/Treatment.sas",
+  "source_blob_sha": "8783065dfd0b0dc922f1466ec6a5f9c0b9177a29",
+  "source_commit": "52768ebe781b457e901da0816b781c5addc0c809",
+  "notes": "Their macros (check_weight, check_height, preprocessing_ex1/2, remove_duplicate, add_weeknumber, merge_tables) plus the PROC SQL and SGPLOT steps, verbatim; the xlsx import is replaced by small inline ADSL/ADLB datasets and Treat points at the current directory."
+}

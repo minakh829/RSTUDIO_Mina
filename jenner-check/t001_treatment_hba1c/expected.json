@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-02T10:55:35.399824Z",
+  "_captured_run_id": "r_e1c76fddbe8e460d8e9993352d59ffb5",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set TREAT.DATAEX1 has 6 observations and 11 variables.",
+    "NOTE: Table TREAT.NEW created, with 4 rows and 3 columns.",
+    "NOTE: PROC PRINT completed: 6 observations printed, 11 variables"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
